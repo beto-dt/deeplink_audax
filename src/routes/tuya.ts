@@ -4,6 +4,24 @@ import { buildRedirectUrl } from '../utils/url';
 
 const router = Router();
 
+// Array para almacenar historial de autenticaciones OAuth
+interface AuthHistoryEntry {
+  timestamp: string;
+  fullUrl: string;
+  protocol: string;
+  host: string;
+  hostname: string;
+  queryParams: any;
+  code: string;
+  state: string;
+  deepLinkUrl: string;
+  userAgent: string;
+  referer: string;
+  origin: string;
+}
+
+const authHistory: AuthHistoryEntry[] = [];
+
 const isAllowedOrigin = (hostname?: string | null) => {
   if (!hostname || env.allowedHostnames.length === 0) {
     return true;
@@ -100,6 +118,42 @@ router.get('/tuya/oauth-callback', (req, res) => {
   console.log('Target base:', env.deepLinkTarget);
   console.log('Final deeplink URL:', deepLinkUrl);
   console.log('Deeplink URL length:', deepLinkUrl.length);
+  
+  // Almacenar en el historial de autenticaciones
+  const historyEntry: AuthHistoryEntry = {
+    timestamp: new Date().toISOString(),
+    fullUrl: req.protocol + '://' + req.get('host') + req.originalUrl,
+    protocol: req.protocol,
+    host: req.get('host') || '',
+    hostname: req.hostname,
+    queryParams: query,
+    code: (code || '') as string,
+    state: (state || '') as string,
+    deepLinkUrl,
+    userAgent: req.get('user-agent') || '',
+    referer: req.get('referer') || '',
+    origin: req.get('origin') || '',
+  };
+  
+  authHistory.push(historyEntry);
+  
+  // Mostrar historial completo
+  console.log('\n[HISTORIAL DE AUTENTICACIONES]');
+  console.log(`Total de autenticaciones: ${authHistory.length}`);
+  console.log('\n--- Historial completo ---');
+  authHistory.forEach((entry, index) => {
+    console.log(`\n#${index + 1} - ${entry.timestamp}`);
+    console.log(`  URL: ${entry.fullUrl}`);
+    console.log(`  Code: ${entry.code}`);
+    console.log(`  State: ${entry.state}`);
+    console.log(`  DeepLink: ${entry.deepLinkUrl}`);
+    console.log(`  Host: ${entry.host}`);
+    console.log(`  User-Agent: ${entry.userAgent}`);
+    console.log(`  Referer: ${entry.referer}`);
+    console.log(`  Origin: ${entry.origin}`);
+  });
+  console.log('\n--- Fin del historial ---');
+  
   console.log('===============================================\n');
   
   return res.redirect(302, deepLinkUrl);
