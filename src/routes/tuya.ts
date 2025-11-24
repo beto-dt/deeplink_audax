@@ -15,13 +15,46 @@ const isString = (value: unknown): value is string =>
   typeof value === 'string' && value.length > 0;
 
 router.get('/tuya/oauth-callback', (req, res) => {
+  // ===== INICIO DE LOGS PARA DEBUG =====
+  console.log('\n========== TUYA OAUTH CALLBACK DEBUG ==========');
+  console.log('Timestamp:', new Date().toISOString());
+  
+  // Log de la URL completa recibida
+  console.log('\n[URL RECIBIDA]');
+  console.log('Full URL:', req.protocol + '://' + req.get('host') + req.originalUrl);
+  console.log('Protocol:', req.protocol);
+  console.log('Host:', req.get('host'));
+  console.log('Hostname:', req.hostname);
+  console.log('Original URL:', req.originalUrl);
+  console.log('Path:', req.path);
+  
+  // Log de headers importantes
+  console.log('\n[HEADERS]');
+  console.log('User-Agent:', req.get('user-agent'));
+  console.log('Referer:', req.get('referer'));
+  console.log('Origin:', req.get('origin'));
+  console.log('X-Forwarded-For:', req.get('x-forwarded-for'));
+  console.log('X-Forwarded-Proto:', req.get('x-forwarded-proto'));
+  console.log('X-Forwarded-Host:', req.get('x-forwarded-host'));
+  
   const query = req.query;
+  
+  // Log de todos los query parameters
+  console.log('\n[QUERY PARAMETERS]');
+  console.log('Raw query object:', JSON.stringify(query, null, 2));
 
   const codeCandidate = query.code;
   const code = Array.isArray(codeCandidate)
     ? codeCandidate[0]
     : (codeCandidate as string | undefined);
+  
+  console.log('\n[CODE PARAMETER]');
+  console.log('Code candidate:', codeCandidate);
+  console.log('Code (normalized):', code);
+  
   if (!code) {
+    console.log('\n[ERROR] Missing code parameter');
+    console.log('===============================================\n');
     return res.status(400).json({ message: 'Missing "code" parameter' });
   }
 
@@ -29,9 +62,20 @@ router.get('/tuya/oauth-callback', (req, res) => {
   const state = Array.isArray(stateCandidate)
     ? stateCandidate[0]
     : (stateCandidate as string | undefined);
+  
+  console.log('\n[STATE PARAMETER]');
+  console.log('State candidate:', stateCandidate);
+  console.log('State (normalized):', state);
 
   const redirectHostname = req.hostname;
+  console.log('\n[HOSTNAME VALIDATION]');
+  console.log('Redirect hostname:', redirectHostname);
+  console.log('Allowed hostnames:', env.allowedHostnames);
+  console.log('Is allowed:', isAllowedOrigin(redirectHostname));
+  
   if (!isAllowedOrigin(redirectHostname)) {
+    console.log('\n[ERROR] Unauthorized redirect host');
+    console.log('===============================================\n');
     return res.status(403).json({ message: 'Unauthorized redirect host' });
   }
 
@@ -47,7 +91,17 @@ router.get('/tuya/oauth-callback', (req, res) => {
     params.state = state;
   }
 
+  console.log('\n[NORMALIZED PARAMETERS]');
+  console.log('Params to forward:', JSON.stringify(params, null, 2));
+
   const deepLinkUrl = buildRedirectUrl(env.deepLinkTarget, params);
+  
+  console.log('\n[DEEPLINK URL GENERADA]');
+  console.log('Target base:', env.deepLinkTarget);
+  console.log('Final deeplink URL:', deepLinkUrl);
+  console.log('Deeplink URL length:', deepLinkUrl.length);
+  console.log('===============================================\n');
+  
   return res.redirect(302, deepLinkUrl);
 });
 
